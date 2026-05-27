@@ -1,0 +1,47 @@
+services:
+
+  app:
+    image: zaredr/farmacy-api:latest
+    container_name: farmacia-app
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:mysql://farmacia-mysql:3306/farmacia_itq
+      QUARKUS_DATASOURCE_USERNAME: farmacia_user
+      QUARKUS_DATASOURCE_PASSWORD: farmacia_pass
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - farmacia-network
+
+  mysql:
+    image: mysql:8.0
+    
+    container_name: farmacia-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root_pass
+      MYSQL_DATABASE: farmacia_itq
+      MYSQL_USER: farmacia_user
+      MYSQL_PASSWORD: farmacia_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init-scripts:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ufarmacia_user", "-pfarmacia_pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - farmacia-network
+
+volumes:
+  mysql-data:
+
+networks:
+  farmacia-network:
+    driver: bridge

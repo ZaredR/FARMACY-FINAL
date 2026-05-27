@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Juego de Ping Pong - Prueba</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #1a1a1a;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #contenedor {
+            text-align: center;
+        }
+        canvas {
+            border: 4px solid #ffffff;
+            background: #000000;
+            display: block;
+            margin: 15px auto 0 auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+<div id="contenedor">
+    <h2>PING-PONG: IA vs USUARIO</h2>
+    <p style="color: #bbb; margin: 0;">Mueve el mouse verticalmente sobre el cuadro negro para jugar</p>
+    <canvas id="pong" width="800" height="450"></canvas>
+</div>
+
+<script>
+    const canvas = document.getElementById("pong");
+    const ctx = canvas.getContext("2d");
+
+    // Configuración de los elementos del juego
+    const j1 = { x: 10, y: 175, w: 15, h: 100, score: 0 };
+    const ia = { x: 775, y: 175, w: 15, h: 100, score: 0, v: 4 };
+    const bola = { x: 400, y: 225, r: 8, vx: 4, vy: 4, speed: 6 };
+
+    // Escuchar movimiento del mouse de forma segura
+    canvas.addEventListener("mousemove", function(e) {
+        const rect = canvas.getBoundingClientRect();
+        j1.y = e.clientY - rect.top - j1.h / 2;
+    });
+
+    function resetBola() {
+        bola.x = canvas.width / 2;
+        bola.y = canvas.height / 2;
+        bola.vx = -bola.vx;
+        bola.speed = 6;
+    }
+
+    function update() {
+        // Mover la pelota
+        bola.x += bola.vx;
+        bola.y += bola.vy;
+
+        // Rebote en bordes superior/inferior
+        if (bola.y - bola.r < 0 || bola.y + bola.r > canvas.height) {
+            bola.vy = -bola.vy;
+        }
+
+        // Control simple e infalible para la IA
+        let centroIA = ia.y + ia.h / 2;
+        if (centroIA < bola.y - 20) {
+            ia.y += ia.v;
+        } else if (centroIA > bola.y + 20) {
+            ia.y -= ia.v;
+        }
+
+        // Elegir con qué paleta comprobar colisión
+        let paleta = (bola.x < canvas.width / 2) ? j1 : ia;
+
+        // Lógica de colisión simplificada y robusta
+        if (bola.x + bola.r > paleta.x && bola.x - bola.r < paleta.x + paleta.w &&
+            bola.y + bola.r > paleta.y && bola.y - bola.r < paleta.y + paleta.h) {
+            
+            let puntoImpacto = (bola.y - (paleta.y + paleta.h / 2)) / (paleta.h / 2);
+            let angulo = puntoImpacto * (Math.PI / 4);
+            let direccion = (bola.x < canvas.width / 2) ? 1 : -1;
+
+            bola.vx = direccion * bola.speed * Math.cos(angulo);
+            bola.vy = bola.speed * Math.sin(angulo);
+            bola.speed += 0.4; // Aumentar velocidad progresivamente
+        }
+
+        // Puntos
+        if (bola.x - bola.r < 0) {
+            ia.score++;
+            resetBola();
+        } else if (bola.x + bola.r > canvas.width) {
+            j1.score++;
+            resetBola();
+        }
+    }
+
+    function render() {
+        // Fondo del juego
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Línea central
+        ctx.fillStyle = "#333333";
+        for (let i = 0; i < canvas.height; i += 25) {
+            ctx.fillRect(canvas.width / 2 - 1, i, 2, 15);
+        }
+
+        // Marcadores de puntuación
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 40px Courier New";
+        ctx.fillText(j1.score, canvas.width / 4, 60);
+        ctx.fillText(ia.score, 3 * canvas.width / 4, 60);
+
+        // Paletas y pelota
+        ctx.fillRect(j1.x, j1.y, j1.w, j1.h);
+        ctx.fillRect(ia.x, ia.y, ia.w, ia.h);
+        
+        ctx.beginPath();
+        ctx.arc(bola.x, bola.y, bola.r, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    function gameLoop() {
+        update();
+        render();
+        requestAnimationFrame(gameLoop);
+    }
+
+    // Iniciar
+    gameLoop();
+</script>
+
+</body>
+</html>
