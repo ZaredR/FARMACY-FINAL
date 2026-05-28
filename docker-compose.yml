@@ -1,7 +1,7 @@
 services:
 
   app:
-    image: zaredr/farmacy-api:latest
+    image: zaredr/farmacy-api:v1.0.5
     container_name: farmacia-app
     restart: always
     ports:
